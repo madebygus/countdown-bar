@@ -3,6 +3,8 @@ import AppKit
 
 @main
 struct CountdownBarApp: App {
+    @NSApplicationDelegateAdaptor(CountdownAppDelegate.self) private var appDelegate
+
     init() {
         let defaults = UserDefaults.standard
         let calendar = Calendar.current
@@ -16,14 +18,8 @@ struct CountdownBarApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("Countdown", id: "main") {
-            CountdownWindow()
-        }
-        .defaultSize(width: 860, height: 590)
-        .windowResizability(.contentSize)
-
         MenuBarExtra {
-            CountdownPanel()
+            CountdownPanel(openMainWindow: { appDelegate.showMainWindow() })
         } label: {
             TimelineView(.periodic(from: .now, by: 60)) { _ in
                 HStack(spacing: 5) {
@@ -34,6 +30,41 @@ struct CountdownBarApp: App {
             }
         }
         .menuBarExtraStyle(.window)
+    }
+}
+
+private final class CountdownAppDelegate: NSObject, NSApplicationDelegate {
+    private var mainWindow: NSWindow?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApplication.shared.setActivationPolicy(.regular)
+        DispatchQueue.main.async { [weak self] in
+            self?.showMainWindow()
+        }
+    }
+
+    func showMainWindow() {
+        if mainWindow == nil {
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 860, height: 590),
+                styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                backing: .buffered,
+                defer: false
+            )
+            window.title = "Countdown"
+            window.minSize = NSSize(width: 760, height: 520)
+            window.isReleasedWhenClosed = false
+            window.contentView = NSHostingView(rootView: CountdownWindow())
+            window.center()
+            mainWindow = window
+        }
+
+        NSApplication.shared.activate(ignoringOtherApps: true)
+        mainWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
     }
 }
 
@@ -63,7 +94,7 @@ private func formatRemaining(_ days: Int, format: String) -> String {
 }
 
 private struct CountdownPanel: View {
-    @Environment(\.openWindow) private var openWindow
+    let openMainWindow: () -> Void
     @AppStorage("countdownStart") private var startTimestamp = Date.now.timeIntervalSince1970
     @AppStorage("countdownTarget") private var targetTimestamp = Date.now.addingTimeInterval(30 * 86400).timeIntervalSince1970
     @AppStorage("displayFormat") private var displayFormat = "Weeks + days"
@@ -132,8 +163,7 @@ private struct CountdownPanel: View {
                 Spacer()
                 Button("Open Countdown") {
                     showSettings = false
-                    NSApplication.shared.activate(ignoringOtherApps: true)
-                    openWindow(id: "main")
+                    openMainWindow()
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(accent)
