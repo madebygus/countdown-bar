@@ -19,11 +19,11 @@ Countdown opens to a first-run setup window with a sidebar for Overview, Setup, 
 
 ### Install
 
-1. Download `CountdownBar.dmg` from this repository.
-2. Open the disk image.
-3. Drag `CountdownBar.app` into Applications.
-4. Open Countdown from Applications. The setup window opens automatically.
-5. Choose start and target dates, format, and appearance, then select Start countdown.
+1. Download the latest `CountdownBar.dmg` from the [latest GitHub release](https://github.com/madebygus/countdown-bar/releases/latest/download/CountdownBar.dmg).
+2. Open the downloaded disk image.
+3. In the window that opens, drag `CountdownBar.app` onto the `Applications` folder shortcut.
+4. Eject the Countdown disk image, then open Countdown from Applications.
+5. The setup window opens automatically. Choose start and target dates, format, and appearance, then select Start countdown.
 6. Use the sidebar to revisit settings or see the progress overview. The countdown also appears in the menu bar.
 
 The app is ad hoc signed and is not notarized with an Apple Developer ID. If macOS blocks the first launch, Control-click Countdown in Applications, choose Open, then confirm Open in the dialog.
