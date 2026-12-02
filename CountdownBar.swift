@@ -21,13 +21,7 @@ struct CountdownBarApp: App {
         MenuBarExtra {
             CountdownPanel(openMainWindow: { appDelegate.showMainWindow() })
         } label: {
-            TimelineView(.periodic(from: .now, by: 60)) { _ in
-                HStack(spacing: 5) {
-                    Image(systemName: "hourglass")
-                    Text(MenuStatus.title)
-                        .monospacedDigit()
-                }
-            }
+            CountdownMenuLabel()
         }
         .menuBarExtraStyle(.window)
     }
@@ -35,9 +29,11 @@ struct CountdownBarApp: App {
 
 private final class CountdownAppDelegate: NSObject, NSApplicationDelegate {
     private var mainWindow: NSWindow?
+    private var dayRefreshTimer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApplication.shared.setActivationPolicy(.regular)
+        scheduleDailyMenuRefresh()
         DispatchQueue.main.async { [weak self] in
             self?.showMainWindow()
         }
@@ -66,14 +62,37 @@ private final class CountdownAppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
     }
+
+    private func scheduleDailyMenuRefresh() {
+        dayRefreshTimer?.invalidate()
+        let calendar = Calendar.current
+        let now = Date.now
+        let nextDay = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now.addingTimeInterval(86400)
+        dayRefreshTimer = Timer.scheduledTimer(withTimeInterval: max(1, nextDay.timeIntervalSince(now)), repeats: false) { [weak self] _ in
+            UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: "dayRefreshToken")
+            self?.scheduleDailyMenuRefresh()
+        }
+    }
 }
 
-private enum MenuStatus {
-    static var title: String {
-        let target = Date(timeIntervalSince1970: UserDefaults.standard.double(forKey: "countdownTarget"))
+private struct CountdownMenuLabel: View {
+    @AppStorage("countdownTarget") private var targetTimestamp = Date.now.addingTimeInterval(30 * 86400).timeIntervalSince1970
+    @AppStorage("displayFormat") private var displayFormat = "Weeks + days"
+    @AppStorage("dayRefreshToken") private var dayRefreshToken = 0.0
+
+    private var title: String {
+        _ = dayRefreshToken
+        let target = Date(timeIntervalSince1970: targetTimestamp)
         let days = max(0, Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: .now), to: Calendar.current.startOfDay(for: target)).day ?? 0)
-        let format = UserDefaults.standard.string(forKey: "displayFormat") ?? "Weeks + days"
-        return formatRemaining(days, format: format)
+        return formatRemaining(days, format: displayFormat)
+    }
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "hourglass")
+            Text(title).monospacedDigit()
+        }
+        .id(dayRefreshToken)
     }
 }
 
@@ -254,65 +273,102 @@ private struct CountdownWindow: View {
     @AppStorage("appearance") private var appearance = "System"
     @AppStorage("currentPage") private var selectedPage = "setup"
 
-    private var selection: Binding<CountdownPage> {
-        Binding(
-            get: { CountdownPage(rawValue: selectedPage) ?? (hasCompletedSetup ? .overview : .setup) },
-            set: { selectedPage = $0.rawValue }
-        )
+    private var currentPage: CountdownPage {
+        let savedPage = CountdownPage(rawValue: selectedPage)
+        if !hasCompletedSetup && savedPage == .overview { return .setup }
+        return savedPage ?? (hasCompletedSetup ? .overview : .setup)
     }
 
     var body: some View {
-        NavigationSplitView {
-            List(selection: selection) {
-                Section("COUNTDOWN") {
-                    pageButton(.overview)
-                }
-                Section("PERSONALIZE") {
-                    pageButton(.setup)
-                    pageButton(.settings)
-                }
-                Section("MORE") {
-                    pageButton(.about)
-                }
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 5) {
+                Label("Countdown", systemImage: "hourglass")
+                    .font(.system(size: 15, weight: .medium, design: .rounded))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 14)
+                Text("COUNTDOWN")
+                    .font(.system(size: 9, weight: .medium, design: .rounded))
+                    .tracking(1.2)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 10)
+                    .padding(.top, 12)
+                pageButton(.overview)
+                Text("PERSONALIZE")
+                    .font(.system(size: 9, weight: .medium, design: .rounded))
+                    .tracking(1.2)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 10)
+                    .padding(.top, 14)
+                pageButton(.setup)
+                pageButton(.settings)
+                Text("MORE")
+                    .font(.system(size: 9, weight: .medium, design: .rounded))
+                    .tracking(1.2)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 10)
+                    .padding(.top, 14)
+                pageButton(.about)
+                Spacer(minLength: 0)
             }
-            .listStyle(.sidebar)
-            .navigationTitle("Countdown")
-            .frame(minWidth: 190)
-        } detail: {
-            pageContent
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(appearance == "Midnight" ? Color(red: 0.075, green: 0.09, blue: 0.14) : Color(nsColor: .windowBackgroundColor))
+            .padding(14)
+            .frame(minWidth: 205, maxWidth: 205, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color.primary.opacity(0.035))
+
+            Rectangle()
+                .fill(Color.primary.opacity(0.08))
+                .frame(width: 1)
+
+            VStack(alignment: .leading, spacing: 0) {
+                Text(currentPage.title)
+                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 30)
+                    .padding(.top, 20)
+                pageContent
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(appearance == "Midnight" ? Color(red: 0.075, green: 0.09, blue: 0.14) : Color(nsColor: .windowBackgroundColor))
         }
-        .navigationSplitViewStyle(.balanced)
         .frame(minWidth: 760, minHeight: 520)
         .preferredColorScheme(appearanceColorScheme(for: appearance))
-        .onAppear {
-            selectedPage = hasCompletedSetup ? CountdownPage.overview.rawValue : CountdownPage.setup.rawValue
-        }
     }
 
     @ViewBuilder
     private var pageContent: some View {
-        switch selection.wrappedValue {
+        switch currentPage {
         case .overview:
-            OverviewScreen(selection: selection)
+            OverviewScreen(onNavigate: navigate)
         case .setup:
-            SetupScreen(selection: selection)
+            SetupScreen(onNavigate: navigate)
         case .settings:
-            SettingsScreen(selection: selection)
+            SettingsScreen(onNavigate: navigate)
         case .about:
             AboutScreen()
         }
     }
 
     private func pageButton(_ page: CountdownPage) -> some View {
-        Label(page.title, systemImage: page.symbol)
-            .tag(page)
+        Button {
+            navigate(to: page)
+        } label: {
+            Label(page.title, systemImage: page.symbol)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .background(currentPage == page ? Color.accentColor.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(currentPage == page ? Color.accentColor : Color.primary)
+    }
+
+    private func navigate(to page: CountdownPage) {
+        selectedPage = page.rawValue
     }
 }
 
 private struct SetupScreen: View {
-    @Binding var selection: CountdownPage
+    let onNavigate: (CountdownPage) -> Void
     @AppStorage("countdownStart") private var startTimestamp = Date.now.timeIntervalSince1970
     @AppStorage("countdownTarget") private var targetTimestamp = Date.now.addingTimeInterval(30 * 86400).timeIntervalSince1970
     @AppStorage("displayFormat") private var displayFormat = "Weeks + days"
@@ -365,7 +421,7 @@ private struct SetupScreen: View {
                 HStack(spacing: 12) {
                     Button("Start countdown") {
                         hasCompletedSetup = true
-                        selection = .overview
+                        onNavigate(.overview)
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
@@ -389,7 +445,7 @@ private struct SetupScreen: View {
 }
 
 private struct SettingsScreen: View {
-    @Binding var selection: CountdownPage
+    let onNavigate: (CountdownPage) -> Void
     @AppStorage("countdownStart") private var startTimestamp = Date.now.timeIntervalSince1970
     @AppStorage("countdownTarget") private var targetTimestamp = Date.now.addingTimeInterval(30 * 86400).timeIntervalSince1970
     @AppStorage("displayFormat") private var displayFormat = "Weeks + days"
@@ -424,7 +480,7 @@ private struct SettingsScreen: View {
             }
 
             Section {
-                Button("Done") { selection = .overview }
+                Button("Done") { onNavigate(.overview) }
                     .keyboardShortcut(.defaultAction)
             }
         }
@@ -443,7 +499,7 @@ private struct SettingsScreen: View {
 }
 
 private struct OverviewScreen: View {
-    @Binding var selection: CountdownPage
+    let onNavigate: (CountdownPage) -> Void
     @AppStorage("countdownStart") private var startTimestamp = Date.now.timeIntervalSince1970
     @AppStorage("countdownTarget") private var targetTimestamp = Date.now.addingTimeInterval(30 * 86400).timeIntervalSince1970
     @AppStorage("displayFormat") private var displayFormat = "Weeks + days"
@@ -473,7 +529,7 @@ private struct OverviewScreen: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("Settings") { selection = .settings }
+                Button("Settings") { onNavigate(.settings) }
                     .buttonStyle(.bordered)
             }
 
@@ -523,7 +579,7 @@ private struct OverviewScreen: View {
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button("Edit dates") { selection = .settings }
+                Button("Edit dates") { onNavigate(.settings) }
                     .buttonStyle(.plain)
                     .foregroundStyle(Color.accentColor)
             }
