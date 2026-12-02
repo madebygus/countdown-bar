@@ -1,0 +1,46 @@
+<p align="center">
+  <img src="assets/countdown-mark.svg" width="112" alt="Countdown hourglass mark">
+</p>
+
+<p align="center">Countdown</p>
+
+<p align="center">A small, quiet countdown for your Mac menu bar.</p>
+
+Countdown keeps a date in view without taking over your desktop. Click the hourglass in the menu bar to see the remaining time, progress, and settings.
+
+### Features
+
+- Remaining time in weeks and days, days, weeks, or months and days
+- Percentage passed and left, with a progress bar
+- Editable start and target dates
+- System, light, dark, and midnight appearances
+- Apple Silicon and Intel support
+- Settings saved locally on your Mac
+
+### Install
+
+1. Download `CountdownBar.dmg` from this repository.
+2. Open the disk image.
+3. Drag `CountdownBar.app` into Applications.
+4. Open Countdown from Applications. Its hourglass and remaining time appear in the menu bar.
+5. Click the menu bar item and choose Settings to adjust dates, format, or style.
+
+The app is ad hoc signed and is not notarized with an Apple Developer ID. If macOS blocks the first launch, Control-click Countdown in Applications, choose Open, then confirm Open in the dialog.
+
+### Build from source
+
+Requires Xcode 15 or later and macOS 13 or later.
+
+```sh
+xcodebuild -project CountdownBar.xcodeproj \
+  -scheme CountdownBar \
+  -configuration Release \
+  -destination 'platform=macOS' \
+  build
+```
+
+The built app is in Xcode's `DerivedData/Build/Products/Release` folder.
+
+### How progress works
+
+The start date begins at 0% passed. Progress advances through the selected target day and reaches 100% at its end. The remaining-time display counts calendar days. “Months + days” uses 30-day months.
