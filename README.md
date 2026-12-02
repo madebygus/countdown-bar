@@ -6,7 +6,7 @@
 
 <p align="center">A small, quiet countdown for your Mac menu bar.</p>
 
-Countdown keeps a date in view without taking over your desktop. Click the hourglass in the menu bar to see the remaining time, progress, and settings.
+Countdown opens to a first-run setup window with a sidebar for Overview, Setup, Settings, and About. After setup, the countdown stays in the menu bar as well. Click its hourglass and remaining-time label for a compact progress view.
 
 ### Features
 
@@ -22,8 +22,9 @@ Countdown keeps a date in view without taking over your desktop. Click the hourg
 1. Download `CountdownBar.dmg` from this repository.
 2. Open the disk image.
 3. Drag `CountdownBar.app` into Applications.
-4. Open Countdown from Applications. Its hourglass and remaining time appear in the menu bar.
-5. Click the menu bar item and choose Settings to adjust dates, format, or style.
+4. Open Countdown from Applications. The setup window opens automatically.
+5. Choose start and target dates, format, and appearance, then select Start countdown.
+6. Use the sidebar to revisit settings or see the progress overview. The countdown also appears in the menu bar.
 
 The app is ad hoc signed and is not notarized with an Apple Developer ID. If macOS blocks the first launch, Control-click Countdown in Applications, choose Open, then confirm Open in the dialog.
 

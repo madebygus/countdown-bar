@@ -16,6 +16,12 @@ struct CountdownBarApp: App {
     }
 
     var body: some Scene {
+        WindowGroup("Countdown", id: "main") {
+            CountdownWindow()
+        }
+        .defaultSize(width: 860, height: 590)
+        .windowResizability(.contentSize)
+
         MenuBarExtra {
             CountdownPanel()
         } label: {
@@ -57,6 +63,7 @@ private func formatRemaining(_ days: Int, format: String) -> String {
 }
 
 private struct CountdownPanel: View {
+    @Environment(\.openWindow) private var openWindow
     @AppStorage("countdownStart") private var startTimestamp = Date.now.timeIntervalSince1970
     @AppStorage("countdownTarget") private var targetTimestamp = Date.now.addingTimeInterval(30 * 86400).timeIntervalSince1970
     @AppStorage("displayFormat") private var displayFormat = "Weeks + days"
@@ -123,6 +130,14 @@ private struct CountdownPanel: View {
                     .buttonStyle(.plain)
                     .foregroundStyle(accent)
                 Spacer()
+                Button("Open Countdown") {
+                    showSettings = false
+                    NSApplication.shared.activate(ignoringOtherApps: true)
+                    openWindow(id: "main")
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(accent)
+                Spacer()
                 Button("Quit") { NSApplication.shared.terminate(nil) }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
@@ -174,5 +189,355 @@ private struct CountdownPanel: View {
         .font(.system(size: 12))
         .datePickerStyle(.compact)
         .controlSize(.small)
+    }
+}
+
+private enum CountdownPage: String, CaseIterable, Hashable, Identifiable {
+    case overview
+    case setup
+    case settings
+    case about
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .overview: "Overview"
+        case .setup: "Set up"
+        case .settings: "Settings"
+        case .about: "About"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .overview: "chart.bar.xaxis"
+        case .setup: "calendar.badge.plus"
+        case .settings: "slider.horizontal.3"
+        case .about: "hourglass"
+        }
+    }
+}
+
+private struct CountdownWindow: View {
+    @AppStorage("hasCompletedSetup") private var hasCompletedSetup = false
+    @AppStorage("appearance") private var appearance = "System"
+    @AppStorage("currentPage") private var selectedPage = "setup"
+
+    private var selection: Binding<CountdownPage> {
+        Binding(
+            get: { CountdownPage(rawValue: selectedPage) ?? (hasCompletedSetup ? .overview : .setup) },
+            set: { selectedPage = $0.rawValue }
+        )
+    }
+
+    var body: some View {
+        NavigationSplitView {
+            List(selection: selection) {
+                Section("COUNTDOWN") {
+                    pageButton(.overview)
+                }
+                Section("PERSONALIZE") {
+                    pageButton(.setup)
+                    pageButton(.settings)
+                }
+                Section("MORE") {
+                    pageButton(.about)
+                }
+            }
+            .listStyle(.sidebar)
+            .navigationTitle("Countdown")
+            .frame(minWidth: 190)
+        } detail: {
+            pageContent
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(appearance == "Midnight" ? Color(red: 0.075, green: 0.09, blue: 0.14) : Color(nsColor: .windowBackgroundColor))
+        }
+        .navigationSplitViewStyle(.balanced)
+        .frame(minWidth: 760, minHeight: 520)
+        .preferredColorScheme(appearanceColorScheme(for: appearance))
+        .onAppear {
+            selectedPage = hasCompletedSetup ? CountdownPage.overview.rawValue : CountdownPage.setup.rawValue
+        }
+    }
+
+    @ViewBuilder
+    private var pageContent: some View {
+        switch selection.wrappedValue {
+        case .overview:
+            OverviewScreen(selection: selection)
+        case .setup:
+            SetupScreen(selection: selection)
+        case .settings:
+            SettingsScreen(selection: selection)
+        case .about:
+            AboutScreen()
+        }
+    }
+
+    private func pageButton(_ page: CountdownPage) -> some View {
+        Label(page.title, systemImage: page.symbol)
+            .tag(page)
+    }
+}
+
+private struct SetupScreen: View {
+    @Binding var selection: CountdownPage
+    @AppStorage("countdownStart") private var startTimestamp = Date.now.timeIntervalSince1970
+    @AppStorage("countdownTarget") private var targetTimestamp = Date.now.addingTimeInterval(30 * 86400).timeIntervalSince1970
+    @AppStorage("displayFormat") private var displayFormat = "Weeks + days"
+    @AppStorage("appearance") private var appearance = "System"
+    @AppStorage("hasCompletedSetup") private var hasCompletedSetup = false
+
+    private var startDate: Date { Date(timeIntervalSince1970: startTimestamp) }
+    private var targetDate: Date { Date(timeIntervalSince1970: targetTimestamp) }
+    private var daysRemaining: Int {
+        max(0, Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: .now), to: Calendar.current.startOfDay(for: targetDate)).day ?? 0)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 26) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Image(systemName: "hourglass")
+                        .font(.system(size: 21))
+                        .foregroundStyle(appearance == "Midnight" ? Color(red: 0.42, green: 0.68, blue: 1) : Color.accentColor)
+                        .padding(12)
+                        .background(Color.accentColor.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
+                    Text("Set up your countdown")
+                        .font(.system(size: 28, weight: .regular, design: .rounded))
+                    Text("Choose the dates and display style. Your countdown will stay in the menu bar.")
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                VStack(alignment: .leading, spacing: 18) {
+                    datePicker("Start date", timestamp: $startTimestamp)
+                    datePicker("Target date", timestamp: $targetTimestamp)
+                    Divider()
+                    Picker("Format", selection: $displayFormat) {
+                        Text("Weeks + days").tag("Weeks + days")
+                        Text("Days").tag("Days")
+                        Text("Weeks").tag("Weeks")
+                        Text("Months + days").tag("Months + days")
+                    }
+                    Picker("Style", selection: $appearance) {
+                        Text("System").tag("System")
+                        Text("Light").tag("Light")
+                        Text("Dark").tag("Dark")
+                        Text("Midnight").tag("Midnight")
+                    }
+                }
+                .padding(20)
+                .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 16))
+                .frame(maxWidth: 500, alignment: .leading)
+
+                HStack(spacing: 12) {
+                    Button("Start countdown") {
+                        hasCompletedSetup = true
+                        selection = .overview
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    Text("\(formatRemaining(daysRemaining, format: displayFormat)) until \(targetDate.formatted(date: .abbreviated, time: .omitted))")
+                        .font(.system(size: 12, design: .rounded))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(38)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func datePicker(_ title: String, timestamp: Binding<Double>) -> some View {
+        DatePicker(title, selection: Binding(
+            get: { Date(timeIntervalSince1970: timestamp.wrappedValue) },
+            set: { timestamp.wrappedValue = Calendar.current.startOfDay(for: $0).timeIntervalSince1970 }
+        ), displayedComponents: .date)
+        .datePickerStyle(.compact)
+    }
+}
+
+private struct SettingsScreen: View {
+    @Binding var selection: CountdownPage
+    @AppStorage("countdownStart") private var startTimestamp = Date.now.timeIntervalSince1970
+    @AppStorage("countdownTarget") private var targetTimestamp = Date.now.addingTimeInterval(30 * 86400).timeIntervalSince1970
+    @AppStorage("displayFormat") private var displayFormat = "Weeks + days"
+    @AppStorage("appearance") private var appearance = "System"
+
+    var body: some View {
+        Form {
+            Section {
+                datePicker("Start date", timestamp: $startTimestamp)
+                datePicker("Target date", timestamp: $targetTimestamp)
+            } header: {
+                Label("Countdown dates", systemImage: "calendar")
+            } footer: {
+                Text("Progress starts at 0% on the start date and reaches 100% at the end of the target date.")
+            }
+
+            Section {
+                Picker("Remaining time", selection: $displayFormat) {
+                    Text("Weeks + days").tag("Weeks + days")
+                    Text("Days").tag("Days")
+                    Text("Weeks").tag("Weeks")
+                    Text("Months + days").tag("Months + days")
+                }
+                Picker("Appearance", selection: $appearance) {
+                    Text("System").tag("System")
+                    Text("Light").tag("Light")
+                    Text("Dark").tag("Dark")
+                    Text("Midnight").tag("Midnight")
+                }
+            } header: {
+                Label("Display", systemImage: "slider.horizontal.3")
+            }
+
+            Section {
+                Button("Done") { selection = .overview }
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .formStyle(.grouped)
+        .padding(24)
+        .frame(maxWidth: 620, alignment: .leading)
+        .navigationTitle("Settings")
+    }
+
+    private func datePicker(_ title: String, timestamp: Binding<Double>) -> some View {
+        DatePicker(title, selection: Binding(
+            get: { Date(timeIntervalSince1970: timestamp.wrappedValue) },
+            set: { timestamp.wrappedValue = Calendar.current.startOfDay(for: $0).timeIntervalSince1970 }
+        ), displayedComponents: .date)
+    }
+}
+
+private struct OverviewScreen: View {
+    @Binding var selection: CountdownPage
+    @AppStorage("countdownStart") private var startTimestamp = Date.now.timeIntervalSince1970
+    @AppStorage("countdownTarget") private var targetTimestamp = Date.now.addingTimeInterval(30 * 86400).timeIntervalSince1970
+    @AppStorage("displayFormat") private var displayFormat = "Weeks + days"
+
+    private var startDate: Date { Date(timeIntervalSince1970: startTimestamp) }
+    private var targetDate: Date { Date(timeIntervalSince1970: targetTimestamp) }
+    private var daysRemaining: Int {
+        max(0, Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: .now), to: Calendar.current.startOfDay(for: targetDate)).day ?? 0)
+    }
+    private var progress: Double {
+        let targetEnd = Calendar.current.startOfDay(for: targetDate).addingTimeInterval(86400)
+        let span = targetEnd.timeIntervalSince(startDate)
+        guard span > 0 else { return Date.now >= targetEnd ? 1 : 0 }
+        return min(1, max(0, Date.now.timeIntervalSince(startDate) / span))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 26) {
+            HStack {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("YOUR COUNTDOWN")
+                        .font(.system(size: 10, weight: .medium, design: .rounded))
+                        .tracking(1.4)
+                        .foregroundStyle(.secondary)
+                    Text(targetDate.formatted(date: .long, time: .omitted))
+                        .font(.system(size: 15))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("Settings") { selection = .settings }
+                    .buttonStyle(.bordered)
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text(daysRemaining == 0 ? "Today is the day" : formatRemaining(daysRemaining, format: displayFormat))
+                    .font(.system(size: 48, weight: .regular, design: .rounded))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+                Text("remaining")
+                    .font(.system(size: 16))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.top, 26)
+
+            VStack(spacing: 10) {
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.primary.opacity(0.10))
+                        Capsule().fill(Color.accentColor).frame(width: proxy.size.width * progress)
+                    }
+                }
+                .frame(height: 8)
+                HStack {
+                    Text("\(Int((progress * 100).rounded()))% passed")
+                    Spacer()
+                    Text("\(100 - Int((progress * 100).rounded()))% left")
+                }
+                .font(.system(size: 12, design: .rounded))
+                .foregroundStyle(.secondary)
+            }
+
+            HStack(spacing: 0) {
+                dateSummary("START", date: startDate)
+                Spacer()
+                Image(systemName: "arrow.right")
+                    .foregroundStyle(.tertiary)
+                Spacer()
+                dateSummary("TARGET", date: targetDate)
+            }
+            .padding(18)
+            .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 14))
+
+            Spacer(minLength: 0)
+            HStack {
+                Label("Visible in your menu bar", systemImage: "menubar.dock.rectangle")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Edit dates") { selection = .settings }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.accentColor)
+            }
+        }
+        .padding(34)
+        .frame(maxWidth: 700, maxHeight: .infinity, alignment: .leading)
+        .navigationTitle("Overview")
+    }
+
+    private func dateSummary(_ title: String, date: Date) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title)
+                .font(.system(size: 9, weight: .medium, design: .rounded))
+                .tracking(1.2)
+                .foregroundStyle(.secondary)
+            Text(date.formatted(date: .abbreviated, time: .omitted))
+                .font(.system(size: 13, design: .rounded))
+        }
+    }
+}
+
+private struct AboutScreen: View {
+    var body: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "hourglass")
+                .font(.system(size: 36, weight: .light))
+                .foregroundStyle(Color.accentColor)
+            Text("Countdown")
+                .font(.system(size: 25, weight: .regular, design: .rounded))
+            Text("A small, quiet countdown for your Mac menu bar.")
+                .foregroundStyle(.secondary)
+            Text("Version 1.0 · macOS 13+")
+                .font(.system(size: 11, design: .rounded))
+                .foregroundStyle(.tertiary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .navigationTitle("About")
+    }
+}
+
+private func appearanceColorScheme(for appearance: String) -> ColorScheme? {
+    switch appearance {
+    case "Light": .light
+    case "Dark", "Midnight": .dark
+    default: nil
     }
 }
