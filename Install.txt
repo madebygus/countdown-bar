@@ -1,0 +1,7 @@
+Install Countdown
+
+1. Drag CountdownBar.app onto the Applications folder shortcut in this window.
+2. Wait for the copy to finish, then eject the Countdown disk image.
+3. Open Countdown from Applications. The setup window opens automatically.
+
+If macOS blocks the first launch, Control-click Countdown in Applications, choose Open, then confirm Open.
