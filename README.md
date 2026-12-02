@@ -26,7 +26,19 @@ Countdown opens to a first-run setup window with a sidebar for Overview, Setup, 
 5. The setup window opens automatically. Choose start and target dates, format, and appearance, then select Start countdown.
 6. Use the sidebar to revisit settings or see the progress overview. The countdown also appears in the menu bar.
 
-The app is ad hoc signed and is not notarized with an Apple Developer ID. If macOS blocks the first launch, Control-click Countdown in Applications, choose Open, then confirm Open in the dialog.
+The published v1.1 installer is ad hoc signed and is not notarized, so macOS may show a security warning on first launch. Future releases can be signed and notarized with the included `scripts/build-notarized-dmg.sh` workflow. It requires a Developer ID Application certificate and a `notarytool` keychain profile named `CountdownNotary` (or set `NOTARY_PROFILE`). See the release signing guide below.
+
+### Verified releases
+
+Gatekeeper requires a Developer ID Application signature and Apple notarization for a clean first launch. To produce a verified installer:
+
+1. Enroll in the Apple Developer Program and install a Developer ID Application certificate with its private key in your login keychain.
+2. Create an App Store Connect API key with permission to submit software for notarization, then store it locally with `xcrun notarytool store-credentials CountdownNotary --key /path/to/AuthKey_ABC123.p8 --key-id ABC123 --issuer YOUR_ISSUER_ID`. Keep the private key out of Git and chat.
+3. Find the full signing identity with `security find-identity -v -p codesigning`.
+4. Run `DEVELOPER_ID_APPLICATION="Developer ID Application: Your Name (TEAMID)" ./scripts/build-notarized-dmg.sh`.
+5. Upload the generated `outputs/CountdownBar.dmg` to a new GitHub release. The script signs with hardened runtime, notarizes and staples both the app and DMG, then validates the result.
+
+The script cannot create the Apple certificate or notarization credentials; those are tied to the developer account.
 
 ### Build from source
 
