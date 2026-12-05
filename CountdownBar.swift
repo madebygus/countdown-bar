@@ -141,12 +141,43 @@ private struct ProgressColorPair {
     let left: Color
 }
 
+private enum CountdownProgressPalette: String, CaseIterable, Identifiable {
+    case ocean = "Ocean"
+    case forest = "Forest"
+    case sunset = "Sunset"
+    case violet = "Violet"
+
+    var id: String { rawValue }
+
+    var colors: ProgressColorPair {
+        switch self {
+        case .ocean:
+            ProgressColorPair(
+                passed: Color(red: 0.16, green: 0.46, blue: 0.88),
+                left: Color(red: 0.70, green: 0.82, blue: 0.97)
+            )
+        case .forest:
+            ProgressColorPair(
+                passed: Color(red: 0.14, green: 0.55, blue: 0.34),
+                left: Color(red: 0.70, green: 0.88, blue: 0.76)
+            )
+        case .sunset:
+            ProgressColorPair(
+                passed: Color(red: 0.86, green: 0.36, blue: 0.16),
+                left: Color(red: 0.98, green: 0.78, blue: 0.64)
+            )
+        case .violet:
+            ProgressColorPair(
+                passed: Color(red: 0.49, green: 0.32, blue: 0.78),
+                left: Color(red: 0.81, green: 0.75, blue: 0.94)
+            )
+        }
+    }
+}
+
 private enum CountdownProgressColors {
     static func colors(for palette: String) -> ProgressColorPair {
-        ProgressColorPair(
-            passed: Color(red: 0.16, green: 0.46, blue: 0.88),
-            left: Color(red: 0.70, green: 0.82, blue: 0.97)
-        )
+        CountdownProgressPalette(rawValue: palette)?.colors ?? CountdownProgressPalette.ocean.colors
     }
 }
 
@@ -572,7 +603,14 @@ private struct SettingsScreen: View {
 
             Section {
                 Picker("Color palette", selection: $progressPalette) {
-                    Text("Ocean").tag("Ocean")
+                    ForEach(CountdownProgressPalette.allCases) { palette in
+                        HStack(spacing: 6) {
+                            Circle().fill(palette.colors.passed).frame(width: 8, height: 8)
+                            Circle().fill(palette.colors.left).frame(width: 8, height: 8)
+                            Text(palette.rawValue)
+                        }
+                        .tag(palette.rawValue)
+                    }
                 }
                 let colors = CountdownProgressColors.colors(for: progressPalette)
                 HStack {
