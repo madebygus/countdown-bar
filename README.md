@@ -20,6 +20,12 @@ Countdown opens to a first-run setup window with a sidebar for Overview, Setup, 
 - Remains active in the menu bar after closing its setup window, without a Dock icon
 - Settings saved locally on your Mac
 
+### Screenshots
+
+<p align="center"><img src="assets/v2.0-overview.jpg" width="820" alt="Countdown overview with remaining time, progress bar, and days passed and left"></p>
+
+<p align="center"><img src="assets/v2.0-settings.jpg" width="820" alt="Countdown settings for dates, display format, appearance, progress details, and color palette"></p>
+
 ### Install
 
 1. Download the latest `CountdownBar.dmg` from the [latest GitHub release](https://github.com/madebygus/countdown-bar/releases/latest/download/CountdownBar.dmg).
