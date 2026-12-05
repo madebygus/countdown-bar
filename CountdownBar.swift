@@ -121,6 +121,21 @@ private func formatRemaining(_ days: Int, format: String) -> String {
     }
 }
 
+private struct CountdownDayCounts {
+    let passed: Int
+    let left: Int
+
+    init(start: Date, target: Date, now: Date) {
+        let calendar = Calendar.current
+        let startOfStart = calendar.startOfDay(for: start)
+        let targetEnd = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: target)) ?? target
+        let totalDays = max(1, calendar.dateComponents([.day], from: startOfStart, to: targetEnd).day ?? 1)
+        let elapsedDays = calendar.dateComponents([.day], from: startOfStart, to: calendar.startOfDay(for: now)).day ?? 0
+        passed = min(totalDays, max(0, elapsedDays))
+        left = totalDays - passed
+    }
+}
+
 private struct CountdownProgressBar: View {
     let value: Double
     let tint: Color
@@ -149,6 +164,7 @@ private struct CountdownPanel: View {
     @AppStorage("displayFormat") private var displayFormat = "Weeks + days"
     @AppStorage("appearance") private var appearance = "System"
     @AppStorage("showSettings") private var showSettings = false
+    @AppStorage("showDaysPassed") private var showDaysPassed = true
     @AppStorage("dayRefreshToken") private var dayRefreshToken = 0.0
 
     private var refreshedNow: Date {
@@ -159,6 +175,9 @@ private struct CountdownPanel: View {
     private var targetDate: Date { Date(timeIntervalSince1970: targetTimestamp) }
     private var daysRemaining: Int {
         max(0, Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: refreshedNow), to: Calendar.current.startOfDay(for: targetDate)).day ?? 0)
+    }
+    private var dayCounts: CountdownDayCounts {
+        CountdownDayCounts(start: startDate, target: targetDate, now: refreshedNow)
     }
     private var elapsedFraction: Double {
         let targetEnd = Calendar.current.startOfDay(for: targetDate).addingTimeInterval(86400)
@@ -199,6 +218,15 @@ private struct CountdownPanel: View {
                 }
                 .font(.system(size: 11, design: .rounded))
                 .foregroundStyle(.secondary)
+                if showDaysPassed {
+                    HStack {
+                        Text("\(dayCounts.passed) days passed")
+                        Spacer()
+                        Text("\(dayCounts.left) days left")
+                    }
+                    .font(.system(size: 11, design: .rounded))
+                    .foregroundStyle(.secondary)
+                }
             }
 
             if showSettings { settings }
@@ -484,6 +512,7 @@ private struct SettingsScreen: View {
     @AppStorage("countdownTarget") private var targetTimestamp = Date.now.addingTimeInterval(30 * 86400).timeIntervalSince1970
     @AppStorage("displayFormat") private var displayFormat = "Weeks + days"
     @AppStorage("appearance") private var appearance = "System"
+    @AppStorage("showDaysPassed") private var showDaysPassed = true
 
     var body: some View {
         Form {
@@ -514,6 +543,12 @@ private struct SettingsScreen: View {
             }
 
             Section {
+                Toggle("Show days passed and left", isOn: $showDaysPassed)
+            } header: {
+                Label("Progress details", systemImage: "chart.bar")
+            }
+
+            Section {
                 Button("Done") { onNavigate(.overview) }
                     .keyboardShortcut(.defaultAction)
             }
@@ -537,6 +572,7 @@ private struct OverviewScreen: View {
     @AppStorage("countdownStart") private var startTimestamp = Date.now.timeIntervalSince1970
     @AppStorage("countdownTarget") private var targetTimestamp = Date.now.addingTimeInterval(30 * 86400).timeIntervalSince1970
     @AppStorage("displayFormat") private var displayFormat = "Weeks + days"
+    @AppStorage("showDaysPassed") private var showDaysPassed = true
     @AppStorage("dayRefreshToken") private var dayRefreshToken = 0.0
 
     private var refreshedNow: Date {
@@ -547,6 +583,9 @@ private struct OverviewScreen: View {
     private var targetDate: Date { Date(timeIntervalSince1970: targetTimestamp) }
     private var daysRemaining: Int {
         max(0, Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: refreshedNow), to: Calendar.current.startOfDay(for: targetDate)).day ?? 0)
+    }
+    private var dayCounts: CountdownDayCounts {
+        CountdownDayCounts(start: startDate, target: targetDate, now: refreshedNow)
     }
     private var progress: Double {
         let targetEnd = Calendar.current.startOfDay(for: targetDate).addingTimeInterval(86400)
@@ -593,6 +632,15 @@ private struct OverviewScreen: View {
                 }
                 .font(.system(size: 12, design: .rounded))
                 .foregroundStyle(.secondary)
+                if showDaysPassed {
+                    HStack {
+                        Text("\(dayCounts.passed) days passed")
+                        Spacer()
+                        Text("\(dayCounts.left) days left")
+                    }
+                    .font(.system(size: 12, design: .rounded))
+                    .foregroundStyle(.secondary)
+                }
             }
 
             HStack(spacing: 0) {
