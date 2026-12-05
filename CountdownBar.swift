@@ -32,7 +32,8 @@ private final class CountdownAppDelegate: NSObject, NSApplicationDelegate {
     private var dayRefreshTimer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApplication.shared.setActivationPolicy(.regular)
+        // Keep the app available as a menu bar extra without creating a Dock icon.
+        NSApplication.shared.setActivationPolicy(.accessory)
         scheduleDailyMenuRefresh()
         DispatchQueue.main.async { [weak self] in
             self?.showMainWindow()
@@ -773,7 +774,7 @@ private struct AboutScreen: View {
                 .font(.system(size: 25, weight: .regular, design: .rounded))
             Text("A small, quiet countdown for your Mac menu bar.")
                 .foregroundStyle(.secondary)
-            Text("Version 1.3 · macOS 13+")
+            Text("Version 2.0 · macOS 13+")
                 .font(.system(size: 11, design: .rounded))
                 .foregroundStyle(.tertiary)
         }
