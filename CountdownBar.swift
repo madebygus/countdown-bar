@@ -136,6 +136,20 @@ private struct CountdownDayCounts {
     }
 }
 
+private struct ProgressColorPair {
+    let passed: Color
+    let left: Color
+}
+
+private enum CountdownProgressColors {
+    static func colors(for palette: String) -> ProgressColorPair {
+        ProgressColorPair(
+            passed: Color(red: 0.16, green: 0.46, blue: 0.88),
+            left: Color(red: 0.70, green: 0.82, blue: 0.97)
+        )
+    }
+}
+
 private struct CountdownProgressBar: View {
     let value: Double
     let tint: Color
@@ -170,8 +184,10 @@ private struct CountdownPanel: View {
     @AppStorage("appearance") private var appearance = "System"
     @AppStorage("showSettings") private var showSettings = false
     @AppStorage("showDaysPassed") private var showDaysPassed = true
+    @AppStorage("progressPalette") private var progressPalette = "Ocean"
     @AppStorage("dayRefreshToken") private var dayRefreshToken = 0.0
 
+    private var progressColors: ProgressColorPair { CountdownProgressColors.colors(for: progressPalette) }
     private var refreshedNow: Date {
         _ = dayRefreshToken
         return .now
@@ -215,7 +231,7 @@ private struct CountdownPanel: View {
             }
 
             VStack(spacing: 8) {
-                CountdownProgressBar(value: elapsedFraction, tint: accent, showsSplit: showDaysPassed)
+                CountdownProgressBar(value: elapsedFraction, tint: accent, showsSplit: showDaysPassed, passedTint: progressColors.passed, leftTint: progressColors.left)
                 HStack {
                     Text("\(Int((elapsedFraction * 100).rounded()))% passed")
                     Spacer()
@@ -518,6 +534,7 @@ private struct SettingsScreen: View {
     @AppStorage("displayFormat") private var displayFormat = "Weeks + days"
     @AppStorage("appearance") private var appearance = "System"
     @AppStorage("showDaysPassed") private var showDaysPassed = true
+    @AppStorage("progressPalette") private var progressPalette = "Ocean"
 
     var body: some View {
         Form {
@@ -554,6 +571,25 @@ private struct SettingsScreen: View {
             }
 
             Section {
+                Picker("Color palette", selection: $progressPalette) {
+                    Text("Ocean").tag("Ocean")
+                }
+                let colors = CountdownProgressColors.colors(for: progressPalette)
+                HStack {
+                    Label("Passed", systemImage: "circle.fill")
+                        .foregroundStyle(colors.passed)
+                    Spacer()
+                    Label("Left", systemImage: "circle.fill")
+                        .foregroundStyle(colors.left)
+                }
+                .font(.system(size: 12))
+            } header: {
+                Label("Progress bar colors", systemImage: "paintpalette")
+            } footer: {
+                Text("Choose a matching pair for the passed and remaining portions.")
+            }
+
+            Section {
                 Button("Done") { onNavigate(.overview) }
                     .keyboardShortcut(.defaultAction)
             }
@@ -578,8 +614,10 @@ private struct OverviewScreen: View {
     @AppStorage("countdownTarget") private var targetTimestamp = Date.now.addingTimeInterval(30 * 86400).timeIntervalSince1970
     @AppStorage("displayFormat") private var displayFormat = "Weeks + days"
     @AppStorage("showDaysPassed") private var showDaysPassed = true
+    @AppStorage("progressPalette") private var progressPalette = "Ocean"
     @AppStorage("dayRefreshToken") private var dayRefreshToken = 0.0
 
+    private var progressColors: ProgressColorPair { CountdownProgressColors.colors(for: progressPalette) }
     private var refreshedNow: Date {
         _ = dayRefreshToken
         return .now
@@ -629,7 +667,7 @@ private struct OverviewScreen: View {
             .padding(.top, 26)
 
             VStack(spacing: 10) {
-                CountdownProgressBar(value: progress, tint: .accentColor, showsSplit: showDaysPassed)
+                CountdownProgressBar(value: progress, tint: .accentColor, showsSplit: showDaysPassed, passedTint: progressColors.passed, leftTint: progressColors.left)
                 HStack {
                     Text("\(Int((progress * 100).rounded()))% passed")
                     Spacer()
