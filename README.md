@@ -17,6 +17,7 @@ Countdown opens to a first-run setup window with a sidebar for Overview, Setup, 
 - Editable start and target dates
 - System, light, dark, and midnight appearances
 - Apple Silicon and Intel support
+- Remains active in the menu bar after closing its setup window, without a Dock icon
 - Settings saved locally on your Mac
 
 ### Install
@@ -28,7 +29,7 @@ Countdown opens to a first-run setup window with a sidebar for Overview, Setup, 
 5. The setup window opens automatically. Choose start and target dates, format, and appearance, then select Start countdown.
 6. Use the sidebar to revisit settings or see the progress overview. The countdown also appears in the menu bar.
 
-The published v1.3 installer is ad hoc signed and is not notarized, so macOS may show a security warning on first launch. Future releases can be signed and notarized with the included `scripts/build-notarized-dmg.sh` workflow. It requires a Developer ID Application certificate and a `notarytool` keychain profile named `CountdownNotary` (or set `NOTARY_PROFILE`). See Verified releases below.
+The v2.0 installer is ad hoc signed and is not notarized, so macOS may show a security warning on first launch. Future releases can be signed and notarized with the included `scripts/build-notarized-dmg.sh` workflow. It requires a Developer ID Application certificate and a `notarytool` keychain profile named `CountdownNotary` (or set `NOTARY_PROFILE`). See Verified releases below.
 
 ### Version history
 
