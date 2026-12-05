@@ -63,13 +63,22 @@ private final class CountdownAppDelegate: NSObject, NSApplicationDelegate {
         false
     }
 
+    func applicationDidBecomeActive(_ notification: Notification) {
+        refreshCountdownViews()
+        scheduleDailyMenuRefresh()
+    }
+
+    private func refreshCountdownViews() {
+        UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: "dayRefreshToken")
+    }
+
     private func scheduleDailyMenuRefresh() {
         dayRefreshTimer?.invalidate()
         let calendar = Calendar.current
         let now = Date.now
         let nextDay = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now.addingTimeInterval(86400)
         dayRefreshTimer = Timer.scheduledTimer(withTimeInterval: max(1, nextDay.timeIntervalSince(now)), repeats: false) { [weak self] _ in
-            UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: "dayRefreshToken")
+            self?.refreshCountdownViews()
             self?.scheduleDailyMenuRefresh()
         }
     }
@@ -119,19 +128,24 @@ private struct CountdownPanel: View {
     @AppStorage("displayFormat") private var displayFormat = "Weeks + days"
     @AppStorage("appearance") private var appearance = "System"
     @AppStorage("showSettings") private var showSettings = false
+    @AppStorage("dayRefreshToken") private var dayRefreshToken = 0.0
 
+    private var refreshedNow: Date {
+        _ = dayRefreshToken
+        return .now
+    }
     private var startDate: Date { Date(timeIntervalSince1970: startTimestamp) }
     private var targetDate: Date { Date(timeIntervalSince1970: targetTimestamp) }
     private var daysRemaining: Int {
-        max(0, Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: .now), to: Calendar.current.startOfDay(for: targetDate)).day ?? 0)
+        max(0, Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: refreshedNow), to: Calendar.current.startOfDay(for: targetDate)).day ?? 0)
     }
     private var elapsedFraction: Double {
         let targetEnd = Calendar.current.startOfDay(for: targetDate).addingTimeInterval(86400)
         let span = targetEnd.timeIntervalSince(startDate)
-        guard span > 0 else { return Date.now >= targetEnd ? 1 : 0 }
-        return min(1, max(0, Date.now.timeIntervalSince(startDate) / span))
+        guard span > 0 else { return refreshedNow >= targetEnd ? 1 : 0 }
+        return min(1, max(0, refreshedNow.timeIntervalSince(startDate) / span))
     }
-    private var finished: Bool { Date.now >= Calendar.current.startOfDay(for: targetDate).addingTimeInterval(86400) }
+    private var finished: Bool { refreshedNow >= Calendar.current.startOfDay(for: targetDate).addingTimeInterval(86400) }
     private var appearanceScheme: ColorScheme? {
         switch appearance {
         case "Light": return .light
@@ -374,11 +388,16 @@ private struct SetupScreen: View {
     @AppStorage("displayFormat") private var displayFormat = "Weeks + days"
     @AppStorage("appearance") private var appearance = "System"
     @AppStorage("hasCompletedSetup") private var hasCompletedSetup = false
+    @AppStorage("dayRefreshToken") private var dayRefreshToken = 0.0
 
+    private var refreshedNow: Date {
+        _ = dayRefreshToken
+        return .now
+    }
     private var startDate: Date { Date(timeIntervalSince1970: startTimestamp) }
     private var targetDate: Date { Date(timeIntervalSince1970: targetTimestamp) }
     private var daysRemaining: Int {
-        max(0, Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: .now), to: Calendar.current.startOfDay(for: targetDate)).day ?? 0)
+        max(0, Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: refreshedNow), to: Calendar.current.startOfDay(for: targetDate)).day ?? 0)
     }
 
     var body: some View {
@@ -503,17 +522,22 @@ private struct OverviewScreen: View {
     @AppStorage("countdownStart") private var startTimestamp = Date.now.timeIntervalSince1970
     @AppStorage("countdownTarget") private var targetTimestamp = Date.now.addingTimeInterval(30 * 86400).timeIntervalSince1970
     @AppStorage("displayFormat") private var displayFormat = "Weeks + days"
+    @AppStorage("dayRefreshToken") private var dayRefreshToken = 0.0
 
+    private var refreshedNow: Date {
+        _ = dayRefreshToken
+        return .now
+    }
     private var startDate: Date { Date(timeIntervalSince1970: startTimestamp) }
     private var targetDate: Date { Date(timeIntervalSince1970: targetTimestamp) }
     private var daysRemaining: Int {
-        max(0, Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: .now), to: Calendar.current.startOfDay(for: targetDate)).day ?? 0)
+        max(0, Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: refreshedNow), to: Calendar.current.startOfDay(for: targetDate)).day ?? 0)
     }
     private var progress: Double {
         let targetEnd = Calendar.current.startOfDay(for: targetDate).addingTimeInterval(86400)
         let span = targetEnd.timeIntervalSince(startDate)
-        guard span > 0 else { return Date.now >= targetEnd ? 1 : 0 }
-        return min(1, max(0, Date.now.timeIntervalSince(startDate) / span))
+        guard span > 0 else { return refreshedNow >= targetEnd ? 1 : 0 }
+        return min(1, max(0, refreshedNow.timeIntervalSince(startDate) / span))
     }
 
     var body: some View {
