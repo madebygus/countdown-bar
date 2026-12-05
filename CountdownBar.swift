@@ -139,13 +139,18 @@ private struct CountdownDayCounts {
 private struct CountdownProgressBar: View {
     let value: Double
     let tint: Color
+    var showsSplit: Bool = false
+    var passedTint: Color = .blue
+    var leftTint: Color = Color.blue.opacity(0.22)
+
+    private var passedPercent: Int { Int((value * 100).rounded()) }
 
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.secondary.opacity(0.22))
+                Capsule().fill(showsSplit ? leftTint : Color.secondary.opacity(0.22))
                 Capsule()
-                    .fill(tint)
+                    .fill(showsSplit ? passedTint : tint)
                     .frame(width: value > 0 ? max(4, proxy.size.width * value) : 0)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -153,7 +158,7 @@ private struct CountdownProgressBar: View {
         .frame(height: 8)
         .accessibilityElement()
         .accessibilityLabel("Countdown progress")
-        .accessibilityValue("\(Int((value * 100).rounded())) percent passed")
+        .accessibilityValue(showsSplit ? "\(passedPercent) percent passed, \(100 - passedPercent) percent left" : "\(passedPercent) percent passed")
     }
 }
 
@@ -210,7 +215,7 @@ private struct CountdownPanel: View {
             }
 
             VStack(spacing: 8) {
-                CountdownProgressBar(value: elapsedFraction, tint: accent)
+                CountdownProgressBar(value: elapsedFraction, tint: accent, showsSplit: showDaysPassed)
                 HStack {
                     Text("\(Int((elapsedFraction * 100).rounded()))% passed")
                     Spacer()
@@ -624,7 +629,7 @@ private struct OverviewScreen: View {
             .padding(.top, 26)
 
             VStack(spacing: 10) {
-                CountdownProgressBar(value: progress, tint: .accentColor)
+                CountdownProgressBar(value: progress, tint: .accentColor, showsSplit: showDaysPassed)
                 HStack {
                     Text("\(Int((progress * 100).rounded()))% passed")
                     Spacer()
