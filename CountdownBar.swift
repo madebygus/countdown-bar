@@ -121,6 +121,27 @@ private func formatRemaining(_ days: Int, format: String) -> String {
     }
 }
 
+private struct CountdownProgressBar: View {
+    let value: Double
+    let tint: Color
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.secondary.opacity(0.22))
+                Capsule()
+                    .fill(tint)
+                    .frame(width: value > 0 ? max(4, proxy.size.width * value) : 0)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .frame(height: 8)
+        .accessibilityElement()
+        .accessibilityLabel("Countdown progress")
+        .accessibilityValue("\(Int((value * 100).rounded())) percent passed")
+    }
+}
+
 private struct CountdownPanel: View {
     let openMainWindow: () -> Void
     @AppStorage("countdownStart") private var startTimestamp = Date.now.timeIntervalSince1970
@@ -170,13 +191,7 @@ private struct CountdownPanel: View {
             }
 
             VStack(spacing: 8) {
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.primary.opacity(0.10))
-                        Capsule().fill(accent).frame(width: proxy.size.width * elapsedFraction)
-                    }
-                }
-                .frame(height: 6)
+                CountdownProgressBar(value: elapsedFraction, tint: accent)
                 HStack {
                     Text("\(Int((elapsedFraction * 100).rounded()))% passed")
                     Spacer()
@@ -570,13 +585,7 @@ private struct OverviewScreen: View {
             .padding(.top, 26)
 
             VStack(spacing: 10) {
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.primary.opacity(0.10))
-                        Capsule().fill(Color.accentColor).frame(width: proxy.size.width * progress)
-                    }
-                }
-                .frame(height: 8)
+                CountdownProgressBar(value: progress, tint: .accentColor)
                 HStack {
                     Text("\(Int((progress * 100).rounded()))% passed")
                     Spacer()
