@@ -15,7 +15,7 @@ Countdown opens to a first-run setup window with a sidebar for Overview, Setup, 
 - Days passed and days left, with a toggle to hide the breakdown
 - Split progress colors with Ocean, Forest, Sunset, and Violet palettes
 - Editable start and target dates
-- System, light, dark, and midnight appearances
+- System, light, and dark appearance modes, with a separate Midnight theme setting
 - Apple Silicon and Intel support
 - Remains active in the menu bar after closing its setup window, without a Dock icon
 - Settings saved locally on your Mac
@@ -32,10 +32,10 @@ Countdown opens to a first-run setup window with a sidebar for Overview, Setup, 
 2. Open the downloaded disk image.
 3. In the window that opens, drag `CountdownBar.app` onto the `Applications` folder shortcut.
 4. Eject the Countdown disk image, then open Countdown from Applications.
-5. The setup window opens automatically. Choose start and target dates, format, and appearance, then select Start countdown.
+5. The setup window opens automatically. Choose start and target dates, format, appearance mode, and whether to use the Midnight theme, then select Start countdown.
 6. Use the sidebar to revisit settings or see the progress overview. The countdown also appears in the menu bar.
 
-The v2.0 installer is ad hoc signed and is not notarized, so macOS may show a security warning on first launch. Future releases can be signed and notarized with the included `scripts/build-notarized-dmg.sh` workflow. It requires a Developer ID Application certificate and a `notarytool` keychain profile named `CountdownNotary` (or set `NOTARY_PROFILE`). See Verified releases below.
+The v2.0.1 installer is ad hoc signed and is not notarized, so macOS may show a security warning on first launch. Future releases can be signed and notarized with the included `scripts/build-notarized-dmg.sh` workflow. It requires a Developer ID Application certificate and a `notarytool` keychain profile named `CountdownNotary` (or set `NOTARY_PROFILE`). See Verified releases below.
 
 ### Version history
 

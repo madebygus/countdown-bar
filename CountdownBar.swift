@@ -824,7 +824,7 @@ private struct AboutScreen: View {
                 .font(.system(size: 25, weight: .regular, design: .rounded))
             Text("A small, quiet countdown for your Mac menu bar.")
                 .foregroundStyle(.secondary)
-            Text("Version 2.0 · macOS 13+")
+            Text("Version 2.0.1 · macOS 13+")
                 .font(.system(size: 11, design: .rounded))
                 .foregroundStyle(.tertiary)
         }
