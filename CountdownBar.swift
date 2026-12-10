@@ -15,6 +15,12 @@ struct CountdownBarApp: App {
             let target = calendar.date(byAdding: .day, value: 30, to: calendar.startOfDay(for: .now)) ?? .now
             defaults.set(target.timeIntervalSince1970, forKey: "countdownTarget")
         }
+        if defaults.string(forKey: "appearance") == "Midnight" {
+            defaults.set("System", forKey: "appearance")
+            if defaults.object(forKey: "midnightTheme") == nil {
+                defaults.set(true, forKey: "midnightTheme")
+            }
+        }
     }
 
     var body: some Scene {
@@ -174,11 +180,37 @@ private enum CountdownProgressPalette: String, CaseIterable, Identifiable {
             )
         }
     }
+
+    var darkColors: ProgressColorPair {
+        switch self {
+        case .ocean:
+            ProgressColorPair(
+                passed: Color(red: 0.43, green: 0.72, blue: 1.00),
+                left: Color(red: 0.66, green: 0.81, blue: 0.98)
+            )
+        case .forest:
+            ProgressColorPair(
+                passed: Color(red: 0.42, green: 0.77, blue: 0.51),
+                left: Color(red: 0.63, green: 0.82, blue: 0.68)
+            )
+        case .sunset:
+            ProgressColorPair(
+                passed: Color(red: 0.99, green: 0.64, blue: 0.42),
+                left: Color(red: 0.98, green: 0.76, blue: 0.60)
+            )
+        case .violet:
+            ProgressColorPair(
+                passed: Color(red: 0.79, green: 0.66, blue: 1.00),
+                left: Color(red: 0.87, green: 0.79, blue: 1.00)
+            )
+        }
+    }
 }
 
 private enum CountdownProgressColors {
-    static func colors(for palette: String) -> ProgressColorPair {
-        CountdownProgressPalette(rawValue: palette)?.colors ?? CountdownProgressPalette.ocean.colors
+    static func colors(for palette: String, colorScheme: ColorScheme) -> ProgressColorPair {
+        let selectedPalette = CountdownProgressPalette(rawValue: palette) ?? .ocean
+        return colorScheme == .dark ? selectedPalette.darkColors : selectedPalette.colors
     }
 }
 
@@ -209,17 +241,26 @@ private struct CountdownProgressBar: View {
 }
 
 private struct CountdownPanel: View {
+    @Environment(\.colorScheme) private var colorScheme
     let openMainWindow: () -> Void
     @AppStorage("countdownStart") private var startTimestamp = Date.now.timeIntervalSince1970
     @AppStorage("countdownTarget") private var targetTimestamp = Date.now.addingTimeInterval(30 * 86400).timeIntervalSince1970
     @AppStorage("displayFormat") private var displayFormat = "Weeks + days"
     @AppStorage("appearance") private var appearance = "System"
+    @AppStorage("midnightTheme") private var midnightTheme = false
     @AppStorage("showSettings") private var showSettings = false
     @AppStorage("showDaysPassed") private var showDaysPassed = true
     @AppStorage("progressPalette") private var progressPalette = "Ocean"
     @AppStorage("dayRefreshToken") private var dayRefreshToken = 0.0
 
-    private var progressColors: ProgressColorPair { CountdownProgressColors.colors(for: progressPalette) }
+    private var progressColors: ProgressColorPair { CountdownProgressColors.colors(for: progressPalette, colorScheme: effectiveColorScheme) }
+    private var effectiveColorScheme: ColorScheme {
+        switch appearance {
+        case "Light": .light
+        case "Dark": .dark
+        default: colorScheme
+        }
+    }
     private var refreshedNow: Date {
         _ = dayRefreshToken
         return .now
@@ -242,11 +283,11 @@ private struct CountdownPanel: View {
     private var appearanceScheme: ColorScheme? {
         switch appearance {
         case "Light": return .light
-        case "Dark", "Midnight": return .dark
+        case "Dark": return .dark
         default: return nil
         }
     }
-    private var accent: Color { appearance == "Midnight" ? Color(red: 0.42, green: 0.68, blue: 1) : Color.accentColor }
+    private var accent: Color { midnightTheme ? Color(red: 0.42, green: 0.68, blue: 1) : Color.accentColor }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -305,7 +346,7 @@ private struct CountdownPanel: View {
         }
         .padding(18)
         .frame(width: 310)
-        .background(appearance == "Midnight" ? Color(red: 0.075, green: 0.09, blue: 0.14) : Color.clear)
+        .background(midnightTheme ? Color(red: 0.075, green: 0.09, blue: 0.14) : Color.clear)
         .preferredColorScheme(appearanceScheme)
     }
 
@@ -338,12 +379,12 @@ private struct CountdownPanel: View {
                 Text("Weeks").tag("Weeks")
                 Text("Months + days").tag("Months + days")
             }
-            Picker("Style", selection: $appearance) {
+            Picker("Appearance", selection: $appearance) {
                 Text("System").tag("System")
                 Text("Light").tag("Light")
                 Text("Dark").tag("Dark")
-                Text("Midnight").tag("Midnight")
             }
+            Toggle("Midnight theme", isOn: $midnightTheme)
         }
         .font(.system(size: 12))
         .datePickerStyle(.compact)
@@ -381,6 +422,7 @@ private enum CountdownPage: String, CaseIterable, Hashable, Identifiable {
 private struct CountdownWindow: View {
     @AppStorage("hasCompletedSetup") private var hasCompletedSetup = false
     @AppStorage("appearance") private var appearance = "System"
+    @AppStorage("midnightTheme") private var midnightTheme = false
     @AppStorage("currentPage") private var selectedPage = "setup"
 
     private var currentPage: CountdownPage {
@@ -438,7 +480,7 @@ private struct CountdownWindow: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(appearance == "Midnight" ? Color(red: 0.075, green: 0.09, blue: 0.14) : Color(nsColor: .windowBackgroundColor))
+            .background(midnightTheme ? Color(red: 0.075, green: 0.09, blue: 0.14) : Color(nsColor: .windowBackgroundColor))
         }
         .frame(minWidth: 760, minHeight: 520)
         .preferredColorScheme(appearanceColorScheme(for: appearance))
@@ -483,6 +525,7 @@ private struct SetupScreen: View {
     @AppStorage("countdownTarget") private var targetTimestamp = Date.now.addingTimeInterval(30 * 86400).timeIntervalSince1970
     @AppStorage("displayFormat") private var displayFormat = "Weeks + days"
     @AppStorage("appearance") private var appearance = "System"
+    @AppStorage("midnightTheme") private var midnightTheme = false
     @AppStorage("hasCompletedSetup") private var hasCompletedSetup = false
     @AppStorage("dayRefreshToken") private var dayRefreshToken = 0.0
 
@@ -502,7 +545,7 @@ private struct SetupScreen: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Image(systemName: "hourglass")
                         .font(.system(size: 21))
-                        .foregroundStyle(appearance == "Midnight" ? Color(red: 0.42, green: 0.68, blue: 1) : Color.accentColor)
+                        .foregroundStyle(Color.accentColor)
                         .padding(12)
                         .background(Color.accentColor.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
                     Text("Set up your countdown")
@@ -522,12 +565,12 @@ private struct SetupScreen: View {
                         Text("Weeks").tag("Weeks")
                         Text("Months + days").tag("Months + days")
                     }
-                    Picker("Style", selection: $appearance) {
+                    Picker("Appearance", selection: $appearance) {
                         Text("System").tag("System")
                         Text("Light").tag("Light")
                         Text("Dark").tag("Dark")
-                        Text("Midnight").tag("Midnight")
                     }
+                    Toggle("Midnight theme", isOn: $midnightTheme)
                 }
                 .padding(20)
                 .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 16))
@@ -560,11 +603,13 @@ private struct SetupScreen: View {
 }
 
 private struct SettingsScreen: View {
+    @Environment(\.colorScheme) private var colorScheme
     let onNavigate: (CountdownPage) -> Void
     @AppStorage("countdownStart") private var startTimestamp = Date.now.timeIntervalSince1970
     @AppStorage("countdownTarget") private var targetTimestamp = Date.now.addingTimeInterval(30 * 86400).timeIntervalSince1970
     @AppStorage("displayFormat") private var displayFormat = "Weeks + days"
     @AppStorage("appearance") private var appearance = "System"
+    @AppStorage("midnightTheme") private var midnightTheme = false
     @AppStorage("showDaysPassed") private var showDaysPassed = true
     @AppStorage("progressPalette") private var progressPalette = "Ocean"
 
@@ -590,8 +635,8 @@ private struct SettingsScreen: View {
                     Text("System").tag("System")
                     Text("Light").tag("Light")
                     Text("Dark").tag("Dark")
-                    Text("Midnight").tag("Midnight")
                 }
+                Toggle("Midnight theme", isOn: $midnightTheme)
             } header: {
                 Label("Display", systemImage: "slider.horizontal.3")
             }
@@ -613,13 +658,17 @@ private struct SettingsScreen: View {
                         .tag(palette.rawValue)
                     }
                 }
-                let colors = CountdownProgressColors.colors(for: progressPalette)
+                let colors = CountdownProgressColors.colors(for: progressPalette, colorScheme: colorScheme)
                 HStack {
-                    Label("Passed", systemImage: "circle.fill")
-                        .foregroundStyle(colors.passed)
+                    HStack(spacing: 6) {
+                        Image(systemName: "circle.fill").foregroundStyle(colors.passed)
+                        Text("Passed")
+                    }
                     Spacer()
-                    Label("Left", systemImage: "circle.fill")
-                        .foregroundStyle(colors.left)
+                    HStack(spacing: 6) {
+                        Image(systemName: "circle.fill").foregroundStyle(colors.left)
+                        Text("Left")
+                    }
                 }
                 .font(.system(size: 12))
             } header: {
@@ -648,6 +697,7 @@ private struct SettingsScreen: View {
 }
 
 private struct OverviewScreen: View {
+    @Environment(\.colorScheme) private var colorScheme
     let onNavigate: (CountdownPage) -> Void
     @AppStorage("countdownStart") private var startTimestamp = Date.now.timeIntervalSince1970
     @AppStorage("countdownTarget") private var targetTimestamp = Date.now.addingTimeInterval(30 * 86400).timeIntervalSince1970
@@ -656,7 +706,7 @@ private struct OverviewScreen: View {
     @AppStorage("progressPalette") private var progressPalette = "Ocean"
     @AppStorage("dayRefreshToken") private var dayRefreshToken = 0.0
 
-    private var progressColors: ProgressColorPair { CountdownProgressColors.colors(for: progressPalette) }
+    private var progressColors: ProgressColorPair { CountdownProgressColors.colors(for: progressPalette, colorScheme: colorScheme) }
     private var refreshedNow: Date {
         _ = dayRefreshToken
         return .now
@@ -786,7 +836,7 @@ private struct AboutScreen: View {
 private func appearanceColorScheme(for appearance: String) -> ColorScheme? {
     switch appearance {
     case "Light": .light
-    case "Dark", "Midnight": .dark
+    case "Dark": .dark
     default: nil
     }
 }
