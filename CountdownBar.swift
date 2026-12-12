@@ -346,7 +346,7 @@ private struct CountdownPanel: View {
         }
         .padding(18)
         .frame(width: 310)
-        .background(midnightTheme ? Color(red: 0.075, green: 0.09, blue: 0.14) : Color.clear)
+        .background(midnightTheme ? midnightBackground(for: effectiveColorScheme) : Color.clear)
         .preferredColorScheme(appearanceScheme)
     }
 
@@ -420,6 +420,7 @@ private enum CountdownPage: String, CaseIterable, Hashable, Identifiable {
 }
 
 private struct CountdownWindow: View {
+    @Environment(\.colorScheme) private var colorScheme
     @AppStorage("hasCompletedSetup") private var hasCompletedSetup = false
     @AppStorage("appearance") private var appearance = "System"
     @AppStorage("midnightTheme") private var midnightTheme = false
@@ -480,7 +481,7 @@ private struct CountdownWindow: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(midnightTheme ? Color(red: 0.075, green: 0.09, blue: 0.14) : Color(nsColor: .windowBackgroundColor))
+            .background(midnightTheme ? midnightBackground(for: appearanceColorScheme(for: appearance) ?? colorScheme) : Color(nsColor: .windowBackgroundColor))
         }
         .frame(minWidth: 760, minHeight: 520)
         .preferredColorScheme(appearanceColorScheme(for: appearance))
@@ -650,9 +651,10 @@ private struct SettingsScreen: View {
             Section {
                 Picker("Color palette", selection: $progressPalette) {
                     ForEach(CountdownProgressPalette.allCases) { palette in
+                        let preview = CountdownProgressColors.colors(for: palette.rawValue, colorScheme: colorScheme)
                         HStack(spacing: 6) {
-                            Circle().fill(palette.colors.passed).frame(width: 8, height: 8)
-                            Circle().fill(palette.colors.left).frame(width: 8, height: 8)
+                            Circle().fill(preview.passed).frame(width: 8, height: 8)
+                            Circle().fill(preview.left).frame(width: 8, height: 8)
                             Text(palette.rawValue)
                         }
                         .tag(palette.rawValue)
@@ -837,6 +839,12 @@ private struct AboutScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle("About")
     }
+}
+
+private func midnightBackground(for scheme: ColorScheme) -> Color {
+    scheme == .dark
+        ? Color(red: 0.075, green: 0.09, blue: 0.14)
+        : Color(red: 0.94, green: 0.96, blue: 1)
 }
 
 private func appearanceColorScheme(for appearance: String) -> ColorScheme? {
