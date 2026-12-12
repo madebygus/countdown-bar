@@ -815,6 +815,12 @@ private struct OverviewScreen: View {
 }
 
 private struct AboutScreen: View {
+    private var versionDescription: String {
+        guard let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+              !version.isEmpty else { return "macOS 13+" }
+        return "Version \(version) · macOS 13+"
+    }
+
     var body: some View {
         VStack(spacing: 14) {
             Image(systemName: "hourglass")
@@ -824,7 +830,7 @@ private struct AboutScreen: View {
                 .font(.system(size: 25, weight: .regular, design: .rounded))
             Text("A small, quiet countdown for your Mac menu bar.")
                 .foregroundStyle(.secondary)
-            Text("Version 2.0.1 · macOS 13+")
+            Text(versionDescription)
                 .font(.system(size: 11, design: .rounded))
                 .foregroundStyle(.tertiary)
         }
